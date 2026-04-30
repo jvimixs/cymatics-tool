@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cymatics Tool</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/addons/p5.sound.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+
+    #controls {
+      position: fixed;
+      top: 24px;
+      left: 24px;
+      width: 260px;
+      padding: 18px;
+      background: rgba(20, 20, 20, 0.85);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      z-index: 10;
+    }
+
+    label {
+      display: block;
+      margin-top: 14px;
+      font-size: 13px;
+    }
+
+    input {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    button {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="controls">
+    <button id="playButton">Play / Stop</button>
+
+    <label>Frequency: <span id="freqValue">174</span>Hz</label>
+    <input id="freqSlider" type="range" min="40" max="800" value="174">
+
+    <label>Amplitude: <span id="ampValue">0.3</span></label>
+    <input id="ampSlider" type="range" min="0" max="1" value="0.3" step="0.01">
+
+    <label>Symmetry: <span id="symValue">6</span></label>
+    <input id="symmetrySlider" type="range" min="2" max="24" value="6">
+
+    <label>Complexity: <span id="complexityValue">10</span></label>
+    <input id="complexitySlider" type="range" min="2" max="30" value="10">
+  </div>
+
+<script>
+let osc;
+let playing = false;
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  angleMode(RADIANS);
+
+  osc = new p5.Oscillator('sine');
+
+  document.getElementById('playButton').onclick = toggleSound;
+}
+
+function draw() {
+  background(5);
+
+  let freq = Number(document.getElementById('freqSlider').value);
+  let amp = Number(document.getElementById('ampSlider').value);
+  let symmetry = Number(document.getElementById('symmetrySlider').value);
+  let complexity = Number(document.getElementById('complexitySlider').value);
+
+  document.getElementById('freqValue').innerText = freq;
+  document.getElementById('ampValue').innerText = amp;
+  document.getElementById('symValue').innerText = symmetry;
+  document.getElementById('complexityValue').innerText = complexity;
+
+  if (playing) {
+    osc.freq(freq);
+    osc.amp(amp * 0.25, 0.1);
+  }
+
+  translate(width / 2, height / 2);
+
+  drawingContext.shadowBlur = 10;
+  drawingContext.shadowColor = 'rgba(255,255,255,0.35)';
+
+  stroke(255, 120);
+  strokeWeight(1);
+  noFill();
+
+  let maxRadius = min(width, height) * 0.38;
+  let time = frameCount * 0.02;
+
+  // Main cymatic rings
+  for (let ring = 1; ring <= complexity; ring++) {
+    beginShape();
+
+    let baseRadius = (ring / complexity) * maxRadius;
+
+    for (let a = 0; a <= TWO_PI; a += 0.025) {
+      let wave1 = sin(a * symmetry + time);
+      let wave2 = cos(a * complexity - time);
+      let wave3 = sin(freq * 0.02 + a * symmetry * 0.5);
+
+      let distortion = (wave1 * wave2 + wave3 * 0.4) * amp * 70;
+
+      let r = baseRadius + distortion;
+      let x = cos(a) * r;
+      let y = sin(a) * r;
+
+      vertex(x, y);
+    }
+
+    endShape(CLOSE);
+  }
+
+  // Soft nodal dots - much lighter than before
+  noStroke();
+  fill(255, 45);
+
+  let dotCount = 500;
+
+  for (let i = 0; i < dotCount; i++) {
+    let a = random(TWO_PI);
+    let r = sqrt(random()) * maxRadius;
+
+    let x = cos(a) * r;
+    let y = sin(a) * r;
+
+    let field =
+      sin(r * 0.03 + time) +
+      cos(a * symmetry) +
+      sin(x * 0.015 * complexity);
+
+    if (abs(field) < amp * 0.9) {
+      circle(x, y, 2);
+    }
+  }
+
+  drawingContext.shadowBlur = 0;
+}
+
+function toggleSound() {
+  userStartAudio();
+
+  if (!playing) {
+    osc.start();
+    osc.amp(0.08, 0.1);
+    playing = true;
+    document.getElementById('playButton').innerText = 'Stop';
+  } else {
+    osc.amp(0, 0.1);
+    playing = false;
+    document.getElementById('playButton').innerText = 'Play';
+  }
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+}
+</script>
+</body>
+</html>
